@@ -14,14 +14,14 @@ const env = () => ({
   url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
   key: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY,
   uid: process.env.TASKFLOW_USER_ID,
-  secret: process.env.MCP_KEY,
+  secret: (process.env.MCP_KEY || '').trim(),
 });
 
 function authorized(req, secret) {
   if (!secret || secret.length < 20) return false;
   const q = new URL(req.url, 'http://x').searchParams.get('key');
   const h = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const given = q || h || '';
+  const given = (q || h || '').trim();
   const hash = (s) => crypto.createHash('sha256').update(s).digest();
   return crypto.timingSafeEqual(hash(given), hash(secret));
 }
