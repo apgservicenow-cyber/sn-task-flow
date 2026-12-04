@@ -198,8 +198,37 @@ async function startSession(u){
   if(error){alert('Could not load your data: '+error.message);return authScreen()}
   if(data&&data.data&&data.data.tasks)S=data.data;else await push(); // first login uploads this browser's data
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
-  $('side').style.display='';render();
+  $('side').style.display='';render();pullInbox();
 }
+/* ---------- Capture inbox: tasks added from Claude chats via the connector ---------- */
+let pulling=false;
+async function pullInbox(){
+  if(!sb||!user||pulling)return;
+  // don't disturb you mid-edit; the next tick will pick it up
+  if($('dlg').open||view.type==='map'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+  pulling=true;
+  try{
+    const {data,error}=await sb.from('taskflow_inbox').select('*').eq('status','new').order('created_at');
+    if(error||!data||!data.length)return;
+    let added=0;
+    for(const r of data){
+      const id='ib_'+r.id;
+      if(S.tasks.some(t=>t.id===id))continue;
+      const pr=r.project?S.projects.find(x=>x.name.toLowerCase()===String(r.project).toLowerCase()):null;
+      S.tasks.push({id,title:r.text,notes:r.notes||'',projectId:pr?pr.id:null,stage:pr?(pr.stages[0]||''):'',due:r.due||'',priority:r.priority||4,labels:[...(r.labels||[]),'captured'],done:false,parentId:null,recur:'',created:Date.now()});
+      added++;
+    }
+    if(added){
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+      const {error:e2}=await sb.from('taskflow_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});
+      if(e2)return; // keep rows as 'new' until the tasks are safely saved
+      render();
+    }
+    await sb.from('taskflow_inbox').update({status:'imported'}).in('id',data.map(r=>r.id));
+  }finally{pulling=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullInbox()});
+setInterval(()=>{if(!document.hidden)pullInbox()},60000);
 function authScreen(msg=''){
   $('side').style.display='none';
   $('main').innerHTML=`<div style="max-width:320px;margin:80px auto"><h1>TaskFlow</h1><div class="sub">Sign in to sync your tasks</div>
