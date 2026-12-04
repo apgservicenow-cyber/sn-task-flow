@@ -115,6 +115,16 @@ main.bleed .wrap{max-width:none;height:100%;display:flex;flex-direction:column}
 [data-node]{cursor:move}[data-edge]{cursor:pointer}
 .mapedit{position:absolute;z-index:5;resize:none;text-align:center;border:2px solid var(--accent);border-radius:8px;padding:6px;font:14px/17px "Segoe UI",Inter,Arial,sans-serif;background:#fff;color:#1b1f2a;overflow:auto;box-shadow:var(--shadow)}
 .maphint{position:absolute;left:14px;bottom:12px;max-width:calc(100% - 28px);font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;pointer-events:none}
+.wrap.full{max-width:none}
+.board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding:4px 2px 16px;margin-top:6px}
+.kcol{flex:0 0 292px;background:var(--side);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:110px;transition:background .12s}
+.kcol.over{outline:2px dashed var(--accent);background:var(--accent-soft)}
+.kaddcol{flex-basis:190px;background:transparent;border-style:dashed}
+.khead{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 10px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.khead small{background:var(--panel);border-radius:20px;padding:1px 9px;letter-spacing:0;font-weight:600}
+.kcard{cursor:grab}.kcard.dragging{opacity:.35}
+.kcard .task{margin-bottom:8px;padding:10px}
+.kadd input{border-style:dashed;background:transparent;font-size:13px;padding:7px 10px}
 </style>
 </head>
 <body>
@@ -582,6 +592,32 @@ addEventListener('keydown',e=>{
   else if(k==='escape'){MS.sel=null;MS.selType='';mdraw()}
 });
 
+function bindBoard(m){
+  let dragId=null;
+  m.querySelectorAll('[data-card]').forEach(c=>{
+    c.ondragstart=e=>{dragId=c.dataset.card;c.classList.add('dragging');e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'};
+    c.ondragend=()=>{c.classList.remove('dragging');m.querySelectorAll('.kcol.over').forEach(x=>x.classList.remove('over'))};
+  });
+  m.querySelectorAll('.kcol[data-stage]').forEach(col=>{
+    col.ondragover=e=>{e.preventDefault();col.classList.add('over')};
+    col.ondragleave=e=>{if(!col.contains(e.relatedTarget))col.classList.remove('over')};
+    col.ondrop=e=>{
+      e.preventDefault();col.classList.remove('over');
+      const t=S.tasks.find(x=>x.id===(dragId||e.dataTransfer.getData('text/plain')));
+      if(!t)return;
+      const st=col.dataset.stage;
+      if((t.stage||'')!==st){t.stage=st;S.tasks.filter(s=>s.parentId===t.id).forEach(s=>{s.stage=st});save()}
+      render();
+    };
+  });
+  m.querySelectorAll('[data-kadd]').forEach(i=>i.onkeydown=e=>{
+    if(e.key!=='Enter'||!i.value.trim())return;
+    const t=parseQuick(i.value);if(!t.title)return;
+    t.projectId=view.id;t.stage=i.dataset.kadd;S.tasks.push(t);save();render();
+  });
+  const as=$('addStage');
+  if(as)as.onclick=()=>nameDialog('New stage','',name=>{const p=proj(view.id);if(!p.stages.includes(name))p.stages.push(name);save();render()});
+}
 function bindGo(m){m.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=S.tasks.find(x=>x.id===b.dataset.go);t.status=t.status==='doing'?'':'doing';save();render()})}
 
 /* ---------- Home dashboard ---------- */
@@ -614,7 +650,7 @@ function renderHome(){
 }
 
 function renderMain(){
-  const m=$('main');const v=view;m.classList.toggle('wide',v.type==='home');document.querySelector('main').classList.toggle('bleed',v.type==='map');if(v.type==='home')return renderHome();if(v.type==='maps')return renderMaps();if(v.type==='map')return renderMapEditor(v.id);
+  const m=$('main');const v=view;m.classList.toggle('wide',v.type==='home');m.classList.toggle('full',v.type==='project');document.querySelector('main').classList.toggle('bleed',v.type==='map');if(v.type==='home')return renderHome();if(v.type==='maps')return renderMaps();if(v.type==='map')return renderMapEditor(v.id);
   if(v.type==='templates')return renderTemplates();
   let title,sub='',body='';
   const quick=`<div class="quick"><input id="q" placeholder="Add task…  e.g. Send SOW tomorrow p1 #acme @call" autofocus><button class="btn pri" id="qa">Add</button></div>
@@ -632,13 +668,11 @@ function renderMain(){
     const all=tasksFor(v);const total=all.length,done=all.filter(t=>t.done).length;
     title=p.name;sub=`${done}/${total} complete${p.start?' · started '+p.start:''}`;
     const stages=[...p.stages];if(all.some(t=>t.stage&&!stages.includes(t.stage)))all.forEach(t=>t.stage&&!stages.includes(t.stage)&&stages.push(t.stage));
-    const groups=[...stages,''];
-    body=`<div class="bar"><i style="width:${total?done/total*100:0}%"></i></div>`+groups.map(s=>{
-      const ts=all.filter(t=>(t.stage||'')===s&&(showDone||!t.done)).sort(byPri);
-      if(!ts.length&&s==='')return '';
-      const sd=all.filter(t=>(t.stage||'')===s);
-      return `<h2>${esc(s||'No stage')} <small>${sd.filter(t=>t.done).length}/${sd.length}</small></h2>`+(ts.length?ts.map(t=>taskRow(t)).join(''):'<div class="hint" style="margin:6px 4px">No open tasks</div>');
-    }).join('')+`<div class="actions" style="justify-content:flex-start;margin-top:24px"><button class="btn" id="editProj">Edit project</button><button class="btn danger" id="delProj">Delete project</button></div>`;
+    const cols=[...stages,...(all.some(t=>!t.stage)?['']:[])];
+    body=`<div class="bar"><i style="width:${total?done/total*100:0}%"></i></div><div class="board">`+cols.map(s=>{
+      const sd=all.filter(t=>(t.stage||'')===s),ts=sd.filter(t=>showDone||!t.done).sort(byPri);
+      return `<div class="kcol" data-stage="${esc(s)}"><div class="khead"><span>${esc(s||'No stage')}</span><small>${sd.filter(t=>t.done).length}/${sd.length}</small></div>${ts.map(t=>`<div class="kcard" draggable="true" data-card="${t.id}">${taskRow(t,false,true)}</div>`).join('')}<div class="kadd"><input placeholder="+ Add task" data-kadd="${esc(s)}"></div></div>`;
+    }).join('')+`<div class="kcol kaddcol"><button class="btn" id="addStage" style="width:100%">+ Add stage</button></div></div><div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="editProj">Edit project</button><button class="btn danger" id="delProj">Delete project</button></div>`;
   }
   m.innerHTML=`<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${quick}${body}${doneToggle}`;
   const add=()=>{const i=$('q');if(!i.value.trim())return;const t=parseQuick(i.value);
@@ -648,7 +682,7 @@ function renderMain(){
   $('qa').onclick=add;$('q').onkeydown=e=>{if(e.key==='Enter')add()};
   $('sd').onchange=e=>{showDone=e.target.checked;render()};
   m.querySelectorAll('[data-chk]').forEach(c=>c.onclick=()=>toggle(c.dataset.chk));
-  m.querySelectorAll('[data-edit]').forEach(c=>c.onclick=()=>taskDialog(c.dataset.edit));bindGo(m);
+  m.querySelectorAll('[data-edit]').forEach(c=>c.onclick=()=>taskDialog(c.dataset.edit));bindGo(m);if(v.type==='project')bindBoard(m);
   if($('editProj'))$('editProj').onclick=()=>projectDialog(v.id);
   if($('delProj'))$('delProj').onclick=()=>{if(confirm('Delete this project and all its tasks?')){S.tasks=S.tasks.filter(t=>t.projectId!==v.id);S.projects=S.projects.filter(p=>p.id!==v.id);save();view={type:'today'};render()}};
 }
