@@ -125,6 +125,12 @@ main.bleed .wrap{max-width:none;height:100%;display:flex;flex-direction:column}
 .kcard{cursor:grab}.kcard.dragging{opacity:.35}
 .kcard .task{margin-bottom:8px;padding:10px}
 .kadd input{border-style:dashed;background:transparent;font-size:13px;padding:7px 10px}
+#rz{width:7px;margin:0 -3px 0 -4px;cursor:col-resize;flex:none;position:relative;z-index:6;background:transparent;transition:background .12s}
+#rz:hover,#rz.drag{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+aside[style*="display: none"]+#rz{display:none}
+aside{overflow-x:hidden}
+.nav>span:not(.count):not(.dot){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){aside{width:100%!important;max-width:none!important}#rz{display:none}}
 </style>
 </head>
 <body>
@@ -269,7 +275,28 @@ function startFromTemplate(tid,name,startDate){
 }
 
 /* ---------- rendering ---------- */
-function render(){renderSide();renderMain()}
+/* ---------- Resizable sidebar: auto-fits its text until you drag it; double-click the handle to auto-fit again ---------- */
+const SW_KEY='taskflow.sidew';
+function applySide(){
+  const a=$('side');let w=0;
+  try{w=parseInt(localStorage.getItem(SW_KEY))||0}catch{}
+  if(w){a.style.width=w+'px';a.style.minWidth='160px';a.style.maxWidth='600px'}
+  else{a.style.width='max-content';a.style.minWidth='200px';a.style.maxWidth='420px'}
+}
+function initResizer(){
+  const rz=document.createElement('div');
+  rz.id='rz';rz.title='Drag to resize. Double-click to fit to text.';
+  $('side').after(rz);
+  rz.addEventListener('pointerdown',e=>{
+    e.preventDefault();rz.setPointerCapture(e.pointerId);rz.classList.add('drag');document.body.style.userSelect='none';
+    const a=$('side'),left=a.getBoundingClientRect().left;
+    const move=ev=>{const w=Math.round(Math.min(600,Math.max(160,ev.clientX-left)));try{localStorage.setItem(SW_KEY,w)}catch{}applySide()};
+    const up=()=>{rz.classList.remove('drag');document.body.style.userSelect='';rz.removeEventListener('pointermove',move);rz.removeEventListener('pointerup',up)};
+    rz.addEventListener('pointermove',move);rz.addEventListener('pointerup',up);
+  });
+  rz.addEventListener('dblclick',()=>{try{localStorage.removeItem(SW_KEY)}catch{}applySide()});
+}
+function render(){renderSide();applySide();renderMain()}
 function renderSide(){
   const td=today();const cnt=f=>S.tasks.filter(t=>!t.done&&!t.parentId&&f(t)).length;
   const item=(v,icon,label,c,color)=>`<div class="nav ${JSON.stringify(view)===JSON.stringify(v)?'active':''}" data-v='${esc(JSON.stringify(v))}'>${color?`<span class="dot" style="background:${color}"></span>`:icon}<span>${esc(label)}</span>${c?`<span class="count">${c}</span>`:''}</div>`;
@@ -755,6 +782,7 @@ function templateDialog(id){
     save();d.close();render()};
 }
 
+initResizer();
 boot();
 </script>
 </body>
