@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const env = () => ({
   url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
-  key: process.env.SUPABASE_SERVICE_KEY,
+  key: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY,
   uid: process.env.TASKFLOW_USER_ID,
   secret: process.env.MCP_KEY,
 });
