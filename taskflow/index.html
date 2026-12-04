@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow</title>
+<style>
+:root{--bg:#fff;--side:#fafafa;--line:#e8e8e8;--text:#202020;--muted:#777;--accent:#db4c3f;--p1:#d1453b;--p2:#eb8909;--p3:#246fe0;--p4:#999}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;color:var(--text);background:var(--bg);display:flex;height:100vh}
+aside{width:260px;background:var(--side);border-right:1px solid var(--line);padding:12px 8px;overflow:auto;flex:none}
+main{flex:1;overflow:auto;padding:28px 40px}
+.wrap{max-width:760px;margin:0 auto}
+.nav{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;cursor:pointer;user-select:none}
+.nav:hover{background:#eee}.nav.active{background:#ffefe5;color:var(--accent);font-weight:600}
+.nav .count{margin-left:auto;color:var(--muted);font-size:12px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:14px 10px 4px;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.sec button{border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin-bottom:16px}
+h2{font-size:14px;margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+h2 small{color:var(--muted);font-weight:400}
+.task{display:flex;gap:10px;padding:8px 4px;border-bottom:1px solid #f0f0f0;align-items:flex-start}
+.task.sub-t{margin-left:28px}
+.task:hover{background:#fafafa}
+.chk{width:18px;height:18px;border-radius:50%;border:2px solid var(--p4);flex:none;margin-top:2px;cursor:pointer;background:#fff}
+.chk.p1{border-color:var(--p1);background:#d1453b18}.chk.p2{border-color:var(--p2);background:#eb890918}.chk.p3{border-color:var(--p3);background:#246fe018}
+.chk.done{background:#bbb;border-color:#bbb}
+.body{flex:1;cursor:pointer;min-width:0}
+.title.done{text-decoration:line-through;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:2px}
+.overdue{color:var(--p1)}.today{color:#058527}
+.tag{background:#eee;border-radius:10px;padding:0 7px}
+.quick{display:flex;gap:8px;margin:12px 0}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #ddd;border-radius:6px;width:100%}
+textarea{min-height:90px;resize:vertical}
+button.btn{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid #ddd;background:#fff;cursor:pointer;white-space:nowrap}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--p1)}
+.hint{color:var(--muted);font-size:12px;margin:-6px 0 10px}
+dialog{border:0;border-radius:10px;padding:20px;width:520px;max-width:95vw;box-shadow:0 10px 40px #0004}
+dialog::backdrop{background:#0006}
+.row{display:flex;gap:10px;margin-bottom:10px}.row>*{flex:1}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+.bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:#058527}
+</style>
+</head>
+<body>
+<aside id="side"></aside>
+<main><div class="wrap" id="main"></div></main>
+<dialog id="dlg"></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const KEY='taskflow.v1';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const COLORS=['#db4c3f','#eb8909','#058527','#246fe0','#884dff','#e05194','#14aaf5','#808080'];
+
+function seed(){
+  return {projects:[],tasks:[],templates:[{id:uid(),name:'Client Engagement',
+    stages:['Intake','Discovery','Build','Test','Handoff'],
+    items:[
+      {title:'Kickoff call and confirm scope',stage:'Intake',offset:0,priority:1},
+      {title:'Collect access and stakeholder list',stage:'Intake',offset:2,priority:2},
+      {title:'Run discovery workshops',stage:'Discovery',offset:7,priority:2},
+      {title:'Document requirements',stage:'Discovery',offset:12,priority:3},
+      {title:'Build and configure',stage:'Build',offset:25,priority:2},
+      {title:'Test and fix defects',stage:'Test',offset:35,priority:2},
+      {title:'Customer sign-off',stage:'Test',offset:40,priority:1},
+      {title:'Handoff and lessons learned',stage:'Handoff',offset:45,priority:3}]}]};
+}
+let S=load(); let view={type:'today'}; let showDone=false;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
+/* ---------- Supabase sync (optional: active only when config.js is filled in) ---------- */
+const CFG=window.TASKFLOW_CONFIG||{};
+const sb=(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase)?supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;
+let user=null,saveTimer=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+  if(sb&&user){clearTimeout(saveTimer);saveTimer=setTimeout(push,600)}
+}
+async function push(){
+  const {error}=await sb.from('taskflow_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});
+  if(error){console.error(error);alert('Sync failed: '+error.message)}
+}
+async function startSession(u){
+  user=u;
+  const {data,error}=await sb.from('taskflow_state').select('data').eq('user_id',u.id).maybeSingle();
+  if(error){alert('Could not load your data: '+error.message);return authScreen()}
+  if(data&&data.data&&data.data.tasks)S=data.data;else await push(); // first login uploads this browser's data
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+  $('side').style.display='';render();
+}
+function authScreen(msg=''){
+  $('side').style.display='none';
+  $('main').innerHTML=`<div style="max-width:320px;margin:80px auto"><h1>TaskFlow</h1><div class="sub">Sign in to sync your tasks</div>
+    ${msg?`<div class="hint" style="color:var(--p1)">${esc(msg)}</div>`:''}
+    <label>Email</label><input id="a_e" type="email"><div style="height:8px"></div>
+    <label>Password</label><input id="a_p" type="password">
+    <div class="actions"><button class="btn" id="a_up">Sign up</button><button class="btn pri" id="a_in">Sign in</button></div></div>`;
+  const creds=()=>({email:$('a_e').value.trim(),password:$('a_p').value});
+  $('a_p').onkeydown=e=>{if(e.key==='Enter')$('a_in').click()};
+  $('a_in').onclick=async()=>{const {data,error}=await sb.auth.signInWithPassword(creds());if(error)return authScreen(error.message);startSession(data.user)};
+  $('a_up').onclick=async()=>{const {data,error}=await sb.auth.signUp(creds());if(error)return authScreen(error.message);
+    if(!data.session)return authScreen('Check your email to confirm your account, then sign in.');startSession(data.user)};
+}
+async function signOut(){await sb.auth.signOut();try{localStorage.removeItem(KEY)}catch{}location.reload()}
+async function boot(){
+  if(!sb){render();return}
+  $('side').style.display='none';
+  const {data:{session}}=await sb.auth.getSession();
+  session?startSession(session.user):authScreen();
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const proj=id=>S.projects.find(p=>p.id===id);
+const open=t=>!t.done;
+
+/* ---------- quick-add parsing: p1-p4, #Project, @label, today/tomorrow/mon.., "every day/week/month", +3d ---------- */
+function parseQuick(text){
+  const t={id:uid(),title:'',notes:'',projectId:null,stage:'',due:'',priority:4,labels:[],done:false,parentId:null,recur:'',created:Date.now()};
+  let s=text;
+  s=s.replace(/\bp([1-4])\b/i,(_,n)=>{t.priority=+n;return ''});
+  s=s.replace(/@(\S+)/g,(_,l)=>{t.labels.push(l);return ''});
+  s=s.replace(/#(\S+)/,(_,n)=>{const p=S.projects.find(p=>p.name.toLowerCase().replace(/\s+/g,'-')===n.toLowerCase()||p.name.toLowerCase()===n.toLowerCase());if(p){t.projectId=p.id;t.stage=p.stages[0]||''}return p?'':'#'+n});
+  s=s.replace(/\bevery (day|week|month)\b/i,(_,u)=>{t.recur=u.toLowerCase();if(!t.due)t.due=today();return ''});
+  s=s.replace(/\b(today|tomorrow|tmrw)\b/i,(_,w)=>{t.due=w.toLowerCase()==='today'?today():addDays(today(),1);return ''});
+  s=s.replace(/\+(\d+)d\b/i,(_,n)=>{t.due=addDays(today(),+n);return ''});
+  s=s.replace(/\b(mon|tue|wed|thu|fri|sat|sun)\w*\b/i,(m,d)=>{const i=['sun','mon','tue','wed','thu','fri','sat'].indexOf(d.toLowerCase());const n=new Date();let diff=(i-n.getDay()+7)%7||7;t.due=addDays(today(),diff);return ''});
+  t.title=s.replace(/\s+/g,' ').trim();
+  return t;
+}
+
+/* ---------- queries ---------- */
+function tasksFor(v){
+  const td=today();
+  let list=S.tasks.filter(t=>!t.parentId);
+  if(v.type==='inbox')list=list.filter(t=>!t.projectId);
+  else if(v.type==='today')list=list.filter(t=>t.due&&t.due<=td);
+  else if(v.type==='upcoming')list=list.filter(t=>t.due&&t.due>td);
+  else if(v.type==='project')list=list.filter(t=>t.projectId===v.id);
+  else if(v.type==='label')list=list.filter(t=>t.labels.includes(v.id));
+  return list;
+}
+const byPri=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.priority-b.priority||a.created-b.created;
+function dueLabel(d){
+  if(!d)return '';const td=today();
+  if(d===td)return ['Today','today'];if(d===addDays(td,1))return ['Tomorrow','today'];
+  if(d<td)return [new Date(d+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}),'overdue'];
+  return [new Date(d+'T00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),''];
+}
+
+/* ---------- actions ---------- */
+function toggle(id){
+  const t=S.tasks.find(x=>x.id===id);t.done=!t.done;t.completedAt=t.done?Date.now():null;
+  if(t.done&&t.recur){const step={day:1,week:7,month:30}[t.recur];const n={...t,id:uid(),done:false,completedAt:null,created:Date.now(),due:addDays(t.due||today(),step)};S.tasks.push(n)}
+  save();render();
+}
+function delTask(id){S.tasks=S.tasks.filter(t=>t.id!==id&&t.parentId!==id);save()}
+function startFromTemplate(tid,name,startDate){
+  const tpl=S.templates.find(t=>t.id===tid);
+  const p={id:uid(),name,color:COLORS[S.projects.length%COLORS.length],stages:[...tpl.stages],templateId:tid,start:startDate};
+  S.projects.push(p);
+  tpl.items.forEach(i=>S.tasks.push({id:uid(),title:i.title,notes:'',projectId:p.id,stage:i.stage,due:addDays(startDate,+i.offset||0),priority:i.priority||4,labels:[],done:false,parentId:null,recur:'',created:Date.now()}));
+  save();view={type:'project',id:p.id};render();
+}
+
+/* ---------- rendering ---------- */
+function render(){renderSide();renderMain()}
+function renderSide(){
+  const td=today();const cnt=f=>S.tasks.filter(t=>!t.done&&!t.parentId&&f(t)).length;
+  const item=(v,icon,label,c,color)=>`<div class="nav ${JSON.stringify(view)===JSON.stringify(v)?'active':''}" data-v='${esc(JSON.stringify(v))}'>${color?`<span class="dot" style="background:${color}"></span>`:icon}<span>${esc(label)}</span>${c?`<span class="count">${c}</span>`:''}</div>`;
+  const labels=[...new Set(S.tasks.flatMap(t=>t.labels))].sort();
+  $('side').innerHTML=
+    item({type:'inbox'},'📥','Inbox',cnt(t=>!t.projectId))+
+    item({type:'today'},'📅','Today',cnt(t=>t.due&&t.due<=td))+
+    item({type:'upcoming'},'🗓️','Upcoming',cnt(t=>t.due&&t.due>td))+
+    `<div class="sec">Clients / Projects <button id="addProj" title="New project">+</button></div>`+
+    S.projects.map(p=>item({type:'project',id:p.id},'',p.name,cnt(t=>t.projectId===p.id),p.color)).join('')+
+    `<div class="sec">Process templates</div>`+
+    item({type:'templates'},'🧩','Manage templates','')+
+    (labels.length?`<div class="sec">Labels</div>`+labels.map(l=>item({type:'label',id:l},'🏷️',l,cnt(t=>t.labels.includes(l)))).join(''):'')+
+    `<div class="sec">Data</div><div class="nav" id="exp">⬇️ Export JSON</div><div class="nav" id="imp">⬆️ Import JSON</div>`+
+    (sb&&user?`<div class="nav" id="so">🚪 Sign out <span class="count">${esc(user.email||'')}</span></div>`:'');
+  if($('so'))$('so').onclick=signOut;
+  document.querySelectorAll('.nav[data-v]').forEach(n=>n.onclick=()=>{view=JSON.parse(n.dataset.v);render()});
+  $('addProj').onclick=()=>projectDialog();
+  $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='taskflow-'+today()+'.json';a.click()};
+  $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{S=JSON.parse(await i.files[0].text());save();render()}catch{alert('Invalid file')}};i.click()};
+}
+
+function taskRow(t,sub){
+  const dl=dueLabel(t.due);const p=proj(t.projectId);
+  const subs=S.tasks.filter(x=>x.parentId===t.id);
+  return `<div class="task ${sub?'sub-t':''}" data-id="${t.id}">
+    <div class="chk p${t.priority} ${t.done?'done':''}" data-chk="${t.id}"></div>
+    <div class="body" data-edit="${t.id}"><div class="title ${t.done?'done':''}">${esc(t.title)}</div>
+    <div class="meta">${dl?`<span class="${dl[1]}">📅 ${dl[0]}${t.recur?' 🔁':''}</span>`:''}
+    ${subs.length?`<span>☑ ${subs.filter(s=>s.done).length}/${subs.length}</span>`:''}
+    ${view.type!=='project'&&p?`<span><span class="dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${t.stage?' · '+esc(t.stage):''}</span>`:''}
+    ${t.labels.map(l=>`<span class="tag">@${esc(l)}</span>`).join('')}</div></div></div>`+subs.map(s=>taskRow(s,true)).join('');
+}
+function list(tasks){
+  const vis=tasks.filter(t=>showDone||!t.done).sort(byPri);
+  return vis.length?vis.map(t=>taskRow(t)).join(''):'<div class="empty">Nothing here. Add a task above.</div>';
+}
+
+function renderMain(){
+  const m=$('main');const v=view;
+  if(v.type==='templates')return renderTemplates();
+  let title,sub='',body='';
+  const quick=`<div class="quick"><input id="q" placeholder="Add task…  e.g. Send SOW tomorrow p1 #acme @call" autofocus><button class="btn pri" id="qa">Add</button></div>
+    <div class="hint">Shortcuts: p1–p4 priority · #project · @label · today / tomorrow / fri / +3d · every day|week|month</div>`;
+  const doneToggle=`<label style="margin-top:14px"><input type="checkbox" id="sd" style="width:auto" ${showDone?'checked':''}> Show completed</label>`;
+  if(v.type==='inbox'){title='Inbox';body=list(tasksFor(v))}
+  else if(v.type==='today'){title='Today';sub=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});body=list(tasksFor(v))}
+  else if(v.type==='label'){title='@'+v.id;body=list(tasksFor(v))}
+  else if(v.type==='upcoming'){
+    title='Upcoming';const ts=tasksFor(v).filter(t=>showDone||!t.done).sort(byPri);const g={};ts.forEach(t=>(g[t.due]=g[t.due]||[]).push(t));
+    body=Object.keys(g).sort().map(d=>`<h2>${dueLabel(d)[0]} <small>${g[d].length}</small></h2>`+g[d].map(t=>taskRow(t)).join('')).join('')||'<div class="empty">No upcoming tasks.</div>';
+  }
+  else if(v.type==='project'){
+    const p=proj(v.id);if(!p){view={type:'today'};return render()}
+    const all=tasksFor(v);const total=all.length,done=all.filter(t=>t.done).length;
+    title=p.name;sub=`${done}/${total} complete${p.start?' · started '+p.start:''}`;
+    const stages=[...p.stages];if(all.some(t=>t.stage&&!stages.includes(t.stage)))all.forEach(t=>t.stage&&!stages.includes(t.stage)&&stages.push(t.stage));
+    const groups=[...stages,''];
+    body=`<div class="bar"><i style="width:${total?done/total*100:0}%"></i></div>`+groups.map(s=>{
+      const ts=all.filter(t=>(t.stage||'')===s&&(showDone||!t.done)).sort(byPri);
+      if(!ts.length&&s==='')return '';
+      const sd=all.filter(t=>(t.stage||'')===s);
+      return `<h2>${esc(s||'No stage')} <small>${sd.filter(t=>t.done).length}/${sd.length}</small></h2>`+(ts.length?ts.map(t=>taskRow(t)).join(''):'<div class="hint" style="margin:6px 4px">No open tasks</div>');
+    }).join('')+`<div class="actions" style="justify-content:flex-start;margin-top:24px"><button class="btn" id="editProj">Edit project</button><button class="btn danger" id="delProj">Delete project</button></div>`;
+  }
+  m.innerHTML=`<h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div>${quick}${body}${doneToggle}`;
+  const add=()=>{const i=$('q');if(!i.value.trim())return;const t=parseQuick(i.value);
+    if(!t.projectId&&v.type==='project'){t.projectId=v.id;t.stage=proj(v.id).stages[0]||''}
+    if(!t.due&&v.type==='today')t.due=today();
+    if(!t.title)return;S.tasks.push(t);save();render();$('q').focus()};
+  $('qa').onclick=add;$('q').onkeydown=e=>{if(e.key==='Enter')add()};
+  $('sd').onchange=e=>{showDone=e.target.checked;render()};
+  m.querySelectorAll('[data-chk]').forEach(c=>c.onclick=()=>toggle(c.dataset.chk));
+  m.querySelectorAll('[data-edit]').forEach(c=>c.onclick=()=>taskDialog(c.dataset.edit));
+  if($('editProj'))$('editProj').onclick=()=>projectDialog(v.id);
+  if($('delProj'))$('delProj').onclick=()=>{if(confirm('Delete this project and all its tasks?')){S.tasks=S.tasks.filter(t=>t.projectId!==v.id);S.projects=S.projects.filter(p=>p.id!==v.id);save();view={type:'today'};render()}};
+}
+
+/* ---------- dialogs ---------- */
+function showDlg(html){const d=$('dlg');d.innerHTML=html;d.showModal();return d}
+function taskDialog(id){
+  const t=S.tasks.find(x=>x.id===id);const p=proj(t.projectId);
+  const d=showDlg(`<h3 style="margin-top:0">Edit task</h3>
+    <label>Title</label><input id="f_title" value="${esc(t.title)}"><div style="height:8px"></div>
+    <label>Notes</label><textarea id="f_notes">${esc(t.notes)}</textarea>
+    <div class="row"><div><label>Due date</label><input type="date" id="f_due" value="${t.due||''}"></div>
+      <div><label>Priority</label><select id="f_pri">${[1,2,3,4].map(n=>`<option value="${n}" ${t.priority===n?'selected':''}>P${n}</option>`).join('')}</select></div>
+      <div><label>Repeat</label><select id="f_rec">${['','day','week','month'].map(r=>`<option value="${r}" ${t.recur===r?'selected':''}>${r?'Every '+r:'None'}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>Project</label><select id="f_proj"><option value="">Inbox</option>${S.projects.map(x=>`<option value="${x.id}" ${t.projectId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div><label>Stage</label><select id="f_stage"></select></div></div>
+    <label>Labels (comma separated)</label><input id="f_labels" value="${esc(t.labels.join(', '))}">
+    ${t.parentId?'':`<div style="margin-top:12px"><label>Subtasks</label>${S.tasks.filter(s=>s.parentId===t.id).map(s=>`<div style="padding:2px 0">${s.done?'☑':'☐'} ${esc(s.title)}</div>`).join('')}<input id="f_sub" placeholder="Add subtask and press Enter"></div>`}
+    <div class="actions"><button class="btn danger" id="f_del" style="margin-right:auto">Delete</button><button class="btn" id="f_cancel">Cancel</button><button class="btn pri" id="f_save">Save</button></div>`);
+  const fillStages=()=>{const pr=proj($('f_proj').value);$('f_stage').innerHTML=pr?pr.stages.map(s=>`<option ${t.stage===s?'selected':''}>${esc(s)}</option>`).join(''):'<option value="">—</option>'};
+  fillStages();$('f_proj').onchange=fillStages;
+  $('f_cancel').onclick=()=>d.close();
+  $('f_del').onclick=()=>{delTask(id);d.close();render()};
+  if($('f_sub'))$('f_sub').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){S.tasks.push({...parseQuick(e.target.value),parentId:id,projectId:t.projectId,stage:t.stage});save();d.close();render();taskDialog(id)}};
+  $('f_save').onclick=()=>{Object.assign(t,{title:$('f_title').value.trim()||t.title,notes:$('f_notes').value,due:$('f_due').value,priority:+$('f_pri').value,recur:$('f_rec').value,projectId:$('f_proj').value||null,stage:$('f_stage').value||'',labels:$('f_labels').value.split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean)});
+    S.tasks.filter(s=>s.parentId===id).forEach(s=>{s.projectId=t.projectId;s.stage=t.stage});save();d.close();render()};
+}
+function projectDialog(id){
+  const p=id?proj(id):null;
+  const d=showDlg(`<h3 style="margin-top:0">${p?'Edit project':'New project'}</h3>
+    <label>Name (client or project)</label><input id="p_name" value="${esc(p?.name||'')}"><div style="height:8px"></div>
+    <label>Stages (comma separated, in order)</label><input id="p_stages" value="${esc((p?.stages||['To do','Doing','Done']).join(', '))}">
+    ${p?'':`<div style="margin-top:8px"><label>Or start from a process template</label><select id="p_tpl"><option value="">— blank project —</option>${S.templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
+    <div style="margin-top:8px"><label>Start date (template due dates offset from this)</label><input type="date" id="p_start" value="${today()}"></div>`}
+    <div class="actions"><button class="btn" id="p_cancel">Cancel</button><button class="btn pri" id="p_save">${p?'Save':'Create'}</button></div>`);
+  $('p_cancel').onclick=()=>d.close();
+  $('p_save').onclick=()=>{const name=$('p_name').value.trim();if(!name)return;
+    const stages=$('p_stages').value.split(',').map(s=>s.trim()).filter(Boolean);
+    if(p){p.name=name;p.stages=stages;save();d.close();render();return}
+    const tpl=$('p_tpl').value;d.close();
+    if(tpl)return startFromTemplate(tpl,name,$('p_start').value||today());
+    const np={id:uid(),name,color:COLORS[S.projects.length%COLORS.length],stages};S.projects.push(np);save();view={type:'project',id:np.id};render()};
+}
+
+/* ---------- templates ---------- */
+function renderTemplates(){
+  $('main').innerHTML=`<h1>Process templates</h1><div class="sub">Define a repeatable process once, then start it for any client. Due dates are offsets from the start date.</div>
+  <button class="btn pri" id="newTpl">+ New template</button><div style="height:14px"></div>
+  ${S.templates.map(t=>`<div class="card"><div><b>${esc(t.name)}</b><div class="meta"><span>${t.stages.length} stages</span><span>${t.items.length} tasks</span></div></div>
+    <div><button class="btn pri" data-start="${t.id}">Start process</button> <button class="btn" data-tedit="${t.id}">Edit</button> <button class="btn danger" data-tdel="${t.id}">Delete</button></div></div>`).join('')||'<div class="empty">No templates yet.</div>'}`;
+  $('newTpl').onclick=()=>templateDialog();
+  document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{const d=showDlg(`<h3 style="margin-top:0">Start process</h3><label>Client / project name</label><input id="s_name"><div style="height:8px"></div><label>Start date</label><input type="date" id="s_date" value="${today()}"><div class="actions"><button class="btn" id="s_c">Cancel</button><button class="btn pri" id="s_ok">Start</button></div>`);
+    $('s_c').onclick=()=>d.close();$('s_ok').onclick=()=>{const n=$('s_name').value.trim();if(!n)return;d.close();startFromTemplate(b.dataset.start,n,$('s_date').value||today())}});
+  document.querySelectorAll('[data-tedit]').forEach(b=>b.onclick=()=>templateDialog(b.dataset.tedit));
+  document.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{if(confirm('Delete template? Existing projects are kept.')){S.templates=S.templates.filter(t=>t.id!==b.dataset.tdel);save();render()}});
+}
+function templateDialog(id){
+  const t=id?S.templates.find(x=>x.id===id):null;
+  const text=t?t.items.map(i=>`${i.stage} | ${i.title} | ${i.offset} | ${i.priority}`).join('\n'):'';
+  const d=showDlg(`<h3 style="margin-top:0">${t?'Edit':'New'} template</h3>
+    <label>Name</label><input id="t_name" value="${esc(t?.name||'')}"><div style="height:8px"></div>
+    <label>Tasks, one per line: Stage | Title | Due offset (days) | Priority 1-4</label>
+    <textarea id="t_items" style="min-height:220px;font-family:monospace;font-size:12px">${esc(text)}</textarea>
+    <div class="actions"><button class="btn" id="t_c">Cancel</button><button class="btn pri" id="t_s">Save</button></div>`);
+  $('t_c').onclick=()=>d.close();
+  $('t_s').onclick=()=>{const name=$('t_name').value.trim();if(!name)return;
+    const items=$('t_items').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a[1]).map(a=>({stage:a[0],title:a[1],offset:parseInt(a[2])||0,priority:Math.min(4,Math.max(1,parseInt(a[3])||4))}));
+    const stages=[...new Set(items.map(i=>i.stage).filter(Boolean))];
+    if(t)Object.assign(t,{name,items,stages});else S.templates.push({id:uid(),name,items,stages});
+    save();d.close();render()};
+}
+
+boot();
+</script>
+</body>
+</html>
