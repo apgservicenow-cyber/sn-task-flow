@@ -7,7 +7,7 @@ import fs from 'node:fs';
 const { SUPABASE_URL, SUPABASE_KEY, TASKFLOW_USER_ID, DRY_RUN } = process.env;
 const PROJECT = process.env.TASKFLOW_PROJECT || 'EPSPM';
 const issues = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const H = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' };
+const H = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
 const url = `${SUPABASE_URL}/rest/v1/taskflow_state`;
 const PRI = { highest: 1, critical: 1, blocker: 1, high: 2, medium: 3, low: 4, lowest: 4 };
 const uid = () => Math.random().toString(36).slice(2, 10);
