@@ -1,0 +1,285 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Project xmlns="http://schemas.microsoft.com/project">
+    <Tasks>
+        <Task>
+            <UID>1</UID>
+            <ID>1</ID>
+            <Name>ActiveCluster Workshop and Deployment</Name>
+            <OutlineNumber>0.0</OutlineNumber>
+            <OutlineLevel>1</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>2</UID>
+            <ID>2</ID>
+            <Name>Initiation</Name>
+            <OutlineNumber>1.1</OutlineNumber>
+            <OutlineLevel>2</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>3</UID>
+            <ID>3</ID>
+            <Name>Opportunity moved to Stage 8 / Closed Won - KeyedIn. Record Assigned</Name>
+            <OutlineNumber>1.1.1</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>4</UID>
+            <ID>4</ID>
+            <Name>Internal handover</Name>
+            <OutlineNumber>1.1.2</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>5</UID>
+            <ID>5</ID>
+            <Name>Project Kick off</Name>
+            <OutlineNumber>1.1.3</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>6</UID>
+            <ID>6</ID>
+            <Name>Draft Project Plan</Name>
+            <OutlineNumber>1.1.4</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>7</UID>
+            <ID>7</ID>
+            <Name>Project Plan Review</Name>
+            <OutlineNumber>1.1.5</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>8</UID>
+            <ID>8</ID>
+            <Name>Sign Off - Project Plan</Name>
+            <OutlineNumber>1.1.6</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>9</UID>
+            <ID>9</ID>
+            <Name>Configuration &amp; Training</Name>
+            <OutlineNumber>3.1</OutlineNumber>
+            <OutlineLevel>2</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>10</UID>
+            <ID>10</ID>
+            <Name>Schedule ActiveCluster Workshop</Name>
+            <OutlineNumber>3.1.1</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>11</UID>
+            <ID>11</ID>
+            <Name>Provide workshop agenda and pre-requisites</Name>
+            <OutlineNumber>3.1.2</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>12</UID>
+            <ID>12</ID>
+            <Name>Draft AC Workshop slide deck tailored to customer based off cable mapper findings</Name>
+            <OutlineNumber>3.1.3</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>13</UID>
+            <ID>13</ID>
+            <Name>Schedule working sessions to deploy AC (if required)</Name>
+            <OutlineNumber>3.1.4</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>14</UID>
+            <ID>14</ID>
+            <Name>Provide Advisory report based off Workshop</Name>
+            <OutlineNumber>3.1.5</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>15</UID>
+            <ID>15</ID>
+            <Name>Schedule meeting with customer for training and configuration of AC</Name>
+            <OutlineNumber>3.1.6</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>16</UID>
+            <ID>16</ID>
+            <Name>Provide training and configuration report</Name>
+            <OutlineNumber>3.1.7</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>17</UID>
+            <ID>17</ID>
+            <Name>Provide test plan for review</Name>
+            <OutlineNumber>3.1.8</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>18</UID>
+            <ID>18</ID>
+            <Name>Review of training/configuration and test plan with customer</Name>
+            <OutlineNumber>3.1.9</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>19</UID>
+            <ID>19</ID>
+            <Name>Sign off - Training/Configuration and Test Plan</Name>
+            <OutlineNumber>3.1.10</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>20</UID>
+            <ID>20</ID>
+            <Name>Hardware Installation (If required)</Name>
+            <OutlineNumber>3.2</OutlineNumber>
+            <OutlineLevel>2</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>21</UID>
+            <ID>21</ID>
+            <Name>Hardware Installation</Name>
+            <OutlineNumber>3.3</OutlineNumber>
+            <OutlineLevel>2</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>22</UID>
+            <ID>22</ID>
+            <Name>Rack the chassis in designated rack location (If not done by site staff)</Name>
+            <OutlineNumber>3.3.1</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>23</UID>
+            <ID>23</ID>
+            <Name>Install controllers and drives into the chassis</Name>
+            <OutlineNumber>3.3.2</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>24</UID>
+            <ID>24</ID>
+            <Name>Connect all ethernet and fibre channel cabling that has been prerun and identified by site staff</Name>
+            <OutlineNumber>3.3.3</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>25</UID>
+            <ID>25</ID>
+            <Name>Plug in power cords to receptacles identified by site staff</Name>
+            <OutlineNumber>3.3.4</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>26</UID>
+            <ID>26</ID>
+            <Name>Power up the array and perform initial configuration, health checks, and phone home testing.</Name>
+            <OutlineNumber>3.3.5</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>27</UID>
+            <ID>27</ID>
+            <Name>Knowledge transfer</Name>
+            <OutlineNumber>3.3.6</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>28</UID>
+            <ID>28</ID>
+            <Name>Sign Off - Hardware Installation</Name>
+            <OutlineNumber>3.3.7</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>29</UID>
+            <ID>29</ID>
+            <Name>Validation &amp; Testing</Name>
+            <OutlineNumber>4.1</OutlineNumber>
+            <OutlineLevel>2</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>30</UID>
+            <ID>30</ID>
+            <Name>Schedule training meeting</Name>
+            <OutlineNumber>4.1.1</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>31</UID>
+            <ID>31</ID>
+            <Name>Train customer with ActiveCluster configuration requirements</Name>
+            <OutlineNumber>4.1.2</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>32</UID>
+            <ID>32</ID>
+            <Name>Configure ActiveCluster with customer</Name>
+            <OutlineNumber>4.1.3</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>33</UID>
+            <ID>33</ID>
+            <Name>Provide further documentation around AC</Name>
+            <OutlineNumber>4.1.4</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>34</UID>
+            <ID>34</ID>
+            <Name>Schedule failure scenario meeting for customer approval</Name>
+            <OutlineNumber>4.1.5</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>35</UID>
+            <ID>35</ID>
+            <Name>Provide final AC Workshop report</Name>
+            <OutlineNumber>4.1.6</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>36</UID>
+            <ID>36</ID>
+            <Name>Customer to review report and approve</Name>
+            <OutlineNumber>4.1.7</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>37</UID>
+            <ID>37</ID>
+            <Name>Closure</Name>
+            <OutlineNumber>5.1</OutlineNumber>
+            <OutlineLevel>2</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>38</UID>
+            <ID>38</ID>
+            <Name>Lessons learned</Name>
+            <OutlineNumber>5.1.1</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>39</UID>
+            <ID>39</ID>
+            <Name>Sign Off - Completion Certificate</Name>
+            <OutlineNumber>5.1.2</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+        <Task>
+            <UID>40</UID>
+            <ID>40</ID>
+            <Name>Project Closure</Name>
+            <OutlineNumber>5.1.3</OutlineNumber>
+            <OutlineLevel>3</OutlineLevel><ConstraintType>0</ConstraintType>
+        </Task>
+    </Tasks>
+</Project>
