@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "taskflow": {
+      "type": "http",
+      "url": "https://sn-task-flow.vercel.app/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${TASKFLOW_MCP_KEY}",
+        "x-vercel-protection-bypass": "${VERCEL_BYPASS_SECRET}"
+      }
+    },
+    "spm-mcp": {
+      "type": "http",
+      "url": "https://apgbpcausdemo.service-now.com/sncapps/mcp-server/mcp/sn_spm_mcp_spm_mcp_server",
+      "headersHelper": "powershell -NoProfile -ExecutionPolicy Bypass -File sn_mcp_headers.ps1"
+    }
+  }
+}
