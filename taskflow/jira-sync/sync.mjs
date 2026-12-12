@@ -26,7 +26,8 @@ async function once() {
   const seen = new Set();
   for (const i of issues) {
     seen.add(i.key);
-    const pri = PRI[String(i.priority || '').toLowerCase()] || 4;
+    const pm = /^P([1-4])\b/i.exec(String(i.priority || ''));
+    const pri = pm ? +pm[1] : (PRI[String(i.priority || '').toLowerCase()] || 4);
     const snap = { title: i.summary, due: i.due || '', priority: pri };
     const t = S.tasks.find(x => x.jiraKey === i.key);
     if (!t) {
