@@ -11,7 +11,11 @@
     "spm-mcp": {
       "type": "http",
       "url": "https://apgbpcausdemo.service-now.com/sncapps/mcp-server/mcp/sn_spm_mcp_spm_mcp_server",
-      "headersHelper": "powershell -NoProfile -ExecutionPolicy Bypass -File sn_mcp_headers.ps1"
+      "headersHelper": "powershell -NoProfile -ExecutionPolicy Bypass -File sn_mcp_headers.ps1",
+      "oauth": {
+        "clientId": "954b81295f914fc4a665e59319816a8f",
+        "callbackPort": 8080
+      }
     }
   }
 }
