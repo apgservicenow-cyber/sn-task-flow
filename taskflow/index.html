@@ -249,6 +249,14 @@ function authScreen(msg=''){
   $('a_up').onclick=async()=>{const {data,error}=await sb.auth.signUp(creds());if(error)return authScreen(error.message);
     if(!data.session)return authScreen('Check your email to confirm your account, then sign in.');startSession(data.user)};
 }
+/* Jira sync writes to the row server-side; pick up its changes when the tab regains focus (flush local edits first). */
+async function pull(){
+  if(!sb||!user)return;
+  if(saveTimer){clearTimeout(saveTimer);saveTimer=null;await push()}
+  const {data}=await sb.from('taskflow_state').select('data').eq('user_id',user.id).maybeSingle();
+  if(data&&data.data&&data.data.tasks&&JSON.stringify(data.data)!==JSON.stringify(S)&&!$('dlg').open){S=norm(data.data);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{};render()}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 async function signOut(){await sb.auth.signOut();try{localStorage.removeItem(KEY)}catch{}location.reload()}
 async function boot(){
   if(!sb){render();return}
@@ -371,6 +379,7 @@ function taskRow(t,sub,flat){
     <div class="chk p${t.priority} ${t.done?'done':''}" data-chk="${t.id}"></div>
     <div class="body" data-edit="${t.id}"><div class="title ${t.done?'done':''}">${esc(t.title)}</div>
     <div class="meta">${t.status==='doing'?'<span class="tag doing">In progress</span>':''}${dl?`<span class="${dl[1]}">${ICON.today}${dl[0]}${t.recur?ICON.repeat:''}</span>`:''}
+    ${t.jiraKey?`<span class="tag">${t.jiraUrl?`<a href="${esc(t.jiraUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit">🔗 ${esc(t.jiraKey)}</a>`:'🔗 '+esc(t.jiraKey)}</span>`:''}
     ${subs.length?`<span>${ICON.subs}${subs.filter(s=>s.done).length}/${subs.length}</span>`:''}
     ${view.type!=='project'&&p?`<span><span class="dot" style="background:${p.color};display:inline-block"></span> ${esc(p.name)}${t.stage?' · '+esc(t.stage):''}</span>`:''}
     ${t.labels.map(l=>`<span class="tag">@${esc(l)}</span>`).join('')}</div></div>${goBtn}</div>`+(flat?'':subs.map(s=>taskRow(s,true)).join(''));
