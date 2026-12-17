@@ -826,17 +826,18 @@ function renderTemplates(){
 }
 function templateDialog(id){
   const t=id?S.templates.find(x=>x.id===id):null;
-  const text=t?t.items.map(i=>`${i.stage} | ${i.title} | ${i.offset} | ${i.priority}`).join('\n'):'';
   const d=showDlg(`<h3 style="margin-top:0">${t?'Edit':'New'} template</h3>
     <label>Name</label><input id="t_name" value="${esc(t?.name||'')}"><div style="height:8px"></div>
-    <label>Tasks, one per line: Stage | Title | Due offset (days) | Priority 1-4</label>
-    <textarea id="t_items" style="min-height:220px;font-family:monospace;font-size:12px">${esc(text)}</textarea>
+    <label>Stages (comma separated, in order)</label>
+    <input id="t_stages" placeholder="Needs Prioritization, On Deck, In Progress, Pending, On Hold, Completed" value="${esc((t?.stages||[]).join(', '))}">
+    ${t&&t.items.length?`<div class="meta" style="margin-top:6px">${t.items.length} starter task(s) are kept when their stage still exists.</div>`:''}
     <div class="actions"><button class="btn" id="t_c">Cancel</button><button class="btn pri" id="t_s">Save</button></div>`);
   $('t_c').onclick=()=>d.close();
-  $('t_s').onclick=()=>{const name=$('t_name').value.trim();if(!name)return;
-    const items=$('t_items').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a[1]).map(a=>({stage:a[0],title:a[1],offset:parseInt(a[2])||0,priority:Math.min(4,Math.max(1,parseInt(a[3])||4))}));
-    const stages=[...new Set(items.map(i=>i.stage).filter(Boolean))];
-    if(t)Object.assign(t,{name,items,stages});else S.templates.push({id:uid(),name,items,stages});
+  $('t_s').onclick=()=>{const name=$('t_name').value.trim();
+    const stages=[...new Set($('t_stages').value.split(',').map(x=>x.trim()).filter(Boolean))];
+    if(!name||!stages.length)return;
+    if(t){t.name=name;t.stages=stages;t.items=t.items.filter(i=>stages.includes(i.stage))}
+    else S.templates.push({id:uid(),name,stages,items:[]});
     save();d.close();render()};
 }
 
