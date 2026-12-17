@@ -95,6 +95,12 @@ label{font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bot
 .pcard:hover{box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .pcard .ph{display:flex;align-items:center;gap:8px}.pcard .dot{margin:0}
 .pill{border-radius:20px;padding:0 8px;font-size:12px;font-weight:600;margin-left:auto}
+.subsec{padding:10px 10px 2px;color:var(--muted);font-size:11px;font-weight:600;opacity:.8}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.gcard:hover{border-color:var(--accent)}
+.gcard .gh{display:flex;align-items:center;gap:10px}.gcard .gh b{flex:1}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.pill.soft{background:var(--accent-soft);color:var(--accent)}
 .pill.bad{background:color-mix(in srgb,var(--p1) 15%,transparent);color:var(--p1)}
 .tag.doing{background:color-mix(in srgb,var(--p3) 16%,transparent);color:var(--p3);font-weight:600}
 .go{border:0;background:none;color:var(--muted);cursor:pointer;border-radius:8px;width:30px;height:30px;display:grid;place-items:center;opacity:.45;flex:none;transition:all .12s}
@@ -179,7 +185,8 @@ function seed(){
       {title:'Handoff and lessons learned',stage:'Handoff',offset:45,priority:3}]}]};
 }
 let S=load(); let view={type:'home'}; let showDone=false;
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
+function norm(x){x.goals=x.goals||[];return x}
+function load(){try{return norm(JSON.parse(localStorage.getItem(KEY))||seed())}catch{return norm(seed())}}
 /* ---------- Supabase sync (optional: active only when config.js is filled in) ---------- */
 const CFG=window.TASKFLOW_CONFIG||{};
 const sb=(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase)?supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;
@@ -196,7 +203,7 @@ async function startSession(u){
   user=u;
   const {data,error}=await sb.from('taskflow_state').select('data').eq('user_id',u.id).maybeSingle();
   if(error){alert('Could not load your data: '+error.message);return authScreen()}
-  if(data&&data.data&&data.data.tasks)S=data.data;else await push(); // first login uploads this browser's data
+  if(data&&data.data&&data.data.tasks)S=norm(data.data);else await push(); // first login uploads this browser's data
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
   $('side').style.display='';render();pullInbox();
 }
@@ -252,6 +259,10 @@ async function boot(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const proj=id=>S.projects.find(p=>p.id===id);
+const PTYPES=['Client Engagements','Training','Pre-Sales','Advisory','Development'];
+const GPERIODS=['Quarterly','Bi-yearly','Yearly'];
+const ptype=p=>PTYPES.includes(p&&p.type)?p.type:'Client Engagements';
+const goal=id=>(S.goals||[]).find(g=>g.id===id);
 const open=t=>!t.done;
 
 /* ---------- quick-add parsing: p1-p4, #Project, @label, today/tomorrow/mon.., "every day/week/month", +3d ---------- */
@@ -335,8 +346,10 @@ function renderSide(){
     item({type:'inbox'},ICON.inbox,'Inbox',cnt(t=>!t.projectId))+
     item({type:'today'},ICON.today,'Today',cnt(t=>t.due&&t.due<=td))+
     item({type:'upcoming'},ICON.upcoming,'Upcoming',cnt(t=>t.due&&t.due>td))+
-    `<div class="sec">Clients / Projects <button id="addProj" title="New project">+</button></div>`+
-    S.projects.map(p=>item({type:'project',id:p.id},'',p.name,cnt(t=>t.projectId===p.id),p.color)).join('')+
+    `<div class="sec">Projects <button id="addProj" title="New project">+</button></div>`+
+    PTYPES.map(ty=>{const ps=S.projects.filter(p=>ptype(p)===ty);return ps.length?`<div class="subsec">${ty}</div>`+ps.map(p=>item({type:'project',id:p.id},'',p.name,cnt(t=>t.projectId===p.id),p.color)).join(''):''}).join('')+
+    `<div class="sec">Goals</div>`+
+    item({type:'goals'},ICON.today,'My goals',S.goals.filter(g=>(g.progress||0)<100).length||'')+
     `<div class="sec">Processes</div>`+
     item({type:'templates'},ICON.layers,'Manage templates','')+
     `<div class="nav ${view.type==='maps'||view.type==='map'?'active':''}" data-v='{"type":"maps"}'>${ICON.map}<span>Process maps</span>${maps().length?`<span class="count">${maps().length}</span>`:''}</div>`+
@@ -347,7 +360,7 @@ function renderSide(){
   document.querySelectorAll('.nav[data-v]').forEach(n=>n.onclick=()=>{view=JSON.parse(n.dataset.v);render()});
   $('addProj').onclick=()=>projectDialog();
   $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='taskflow-'+today()+'.json';a.click()};
-  $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{S=JSON.parse(await i.files[0].text());save();render()}catch{alert('Invalid file')}};i.click()};
+  $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{S=norm(JSON.parse(await i.files[0].text()));save();render()}catch{alert('Invalid file')}};i.click()};
 }
 
 function taskRow(t,sub,flat){
@@ -692,7 +705,7 @@ function renderHome(){
     const d=ts.filter(t=>t.done).length;
     return {p,total:ts.length,d,od:ts.filter(t=>!t.done&&t.due&&t.due<td).length,nx:ts.filter(t=>!t.done).sort(byPri)[0]};
   });
-  const pc=projs.map(x=>`<div class="pcard" data-proj="${x.p.id}"><div class="ph"><span class="dot" style="background:${x.p.color}"></span><b>${esc(x.p.name)}</b>${x.od?`<span class="pill bad">${x.od} overdue</span>`:''}</div>
+  const pc=projs.map(x=>`<div class="pcard" data-proj="${x.p.id}"><div class="ph"><span class="dot" style="background:${x.p.color}"></span><b>${esc(x.p.name)}</b><span class="pill soft" style="margin-left:8px">${esc(ptype(x.p))}</span>${x.od?`<span class="pill bad">${x.od} overdue</span>`:''}</div>
     <div class="bar"><i style="width:${x.total?x.d/x.total*100:0}%"></i></div>
     <div class="meta"><span>${x.d}/${x.total} done</span>${x.nx?`<span>Next: ${esc(x.nx.title)}</span>`:'<span>All done</span>'}</div></div>`).join('');
   m.innerHTML=`<h1>${greet}</h1><div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
@@ -708,6 +721,7 @@ function renderHome(){
 function renderMain(){
   const m=$('main');const v=view;m.classList.toggle('wide',v.type==='home');m.classList.toggle('full',v.type==='project');document.querySelector('main').classList.toggle('bleed',v.type==='map');if(v.type==='home')return renderHome();if(v.type==='maps')return renderMaps();if(v.type==='map')return renderMapEditor(v.id);
   if(v.type==='templates')return renderTemplates();
+  if(v.type==='goals')return renderGoals();
   let title,sub='',body='';
   const quick=`<div class="quick"><input id="q" placeholder="Add task…  e.g. Send SOW tomorrow p1 #acme @call" autofocus><button class="btn pri" id="qa">Add</button></div>
     <div class="hint">Shortcuts: p1–p4 priority · #project · @label · today / tomorrow / fri / +3d · every day|week|month</div>`;
@@ -722,7 +736,7 @@ function renderMain(){
   else if(v.type==='project'){
     const p=proj(v.id);if(!p){view={type:'today'};return render()}
     const all=tasksFor(v);const total=all.length,done=all.filter(t=>t.done).length;
-    title=p.name;sub=`${done}/${total} complete${p.start?' · started '+p.start:''}`;
+    title=p.name;sub=`${ptype(p)}${goal(p.goalId)?' · Goal: '+goal(p.goalId).title:''} · ${done}/${total} complete${p.start?' · started '+p.start:''}`;
     const stages=[...p.stages];if(all.some(t=>t.stage&&!stages.includes(t.stage)))all.forEach(t=>t.stage&&!stages.includes(t.stage)&&stages.push(t.stage));
     const cols=[...stages,...(all.some(t=>!t.stage)?['']:[])];
     body=`<div class="bar"><i style="width:${total?done/total*100:0}%"></i></div><div class="board">`+cols.map(s=>{
@@ -770,17 +784,23 @@ function projectDialog(id){
   const p=id?proj(id):null;
   const d=showDlg(`<h3 style="margin-top:0">${p?'Edit project':'New project'}</h3>
     <label>Name (client or project)</label><input id="p_name" value="${esc(p?.name||'')}"><div style="height:8px"></div>
+    <label>Project type</label><select id="p_type">${PTYPES.map(ty=>`<option ${p?(ptype(p)===ty?'selected':''):''}>${ty}</option>`).join('')}</select>
+    <div id="p_goalw" style="margin-top:8px"><label>Yearly goal (Development projects)</label><select id="p_goal"><option value="">— none —</option>${S.goals.filter(g=>g.period==='Yearly').map(g=>`<option value="${g.id}" ${p&&p.goalId===g.id?'selected':''}>${esc(g.title)}</option>`).join('')}</select>${S.goals.some(g=>g.period==='Yearly')?'':'<div class="meta" style="margin-top:4px">No yearly goals yet. Add one under My goals.</div>'}</div>
+    <div style="height:8px"></div>
     <label>Stages (comma separated, in order)</label><input id="p_stages" value="${esc((p?.stages||['To do','Doing','Done']).join(', '))}">
     ${p?'':`<div style="margin-top:8px"><label>Or start from a process template</label><select id="p_tpl"><option value="">— blank project —</option>${S.templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
     <div style="margin-top:8px"><label>Start date (template due dates offset from this)</label><input type="date" id="p_start" value="${today()}"></div>`}
     <div class="actions"><button class="btn" id="p_cancel">Cancel</button><button class="btn pri" id="p_save">${p?'Save':'Create'}</button></div>`);
+  const syncGoal=()=>{$('p_goalw').style.display=$('p_type').value==='Development'?'':'none'};
+  syncGoal();$('p_type').onchange=syncGoal;
   $('p_cancel').onclick=()=>d.close();
   $('p_save').onclick=()=>{const name=$('p_name').value.trim();if(!name)return;
     const stages=$('p_stages').value.split(',').map(s=>s.trim()).filter(Boolean);
-    if(p){p.name=name;p.stages=stages;save();d.close();render();return}
+    const type=$('p_type').value,goalId=type==='Development'?($('p_goal').value||null):null;
+    if(p){Object.assign(p,{name,stages,type,goalId});save();d.close();render();return}
     const tpl=$('p_tpl').value;d.close();
-    if(tpl)return startFromTemplate(tpl,name,$('p_start').value||today());
-    const np={id:uid(),name,color:COLORS[S.projects.length%COLORS.length],stages};S.projects.push(np);save();view={type:'project',id:np.id};render()};
+    if(tpl){startFromTemplate(tpl,name,$('p_start').value||today());const cp=proj(view.id);if(cp){cp.type=type;cp.goalId=goalId;save();render()}return}
+    const np={id:uid(),name,color:COLORS[S.projects.length%COLORS.length],stages,type,goalId};S.projects.push(np);save();view={type:'project',id:np.id};render()};
 }
 
 /* ---------- templates ---------- */
@@ -809,6 +829,46 @@ function templateDialog(id){
     const stages=[...new Set(items.map(i=>i.stage).filter(Boolean))];
     if(t)Object.assign(t,{name,items,stages});else S.templates.push({id:uid(),name,items,stages});
     save();d.close();render()};
+}
+
+/* ---------- goals ---------- */
+function renderGoals(){
+  const td=today();
+  const byP=GPERIODS.map(per=>({per,gs:S.goals.filter(g=>g.period===per).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1)}));
+  const card=g=>{
+    const pr=Math.max(0,Math.min(100,+g.progress||0)),linked=S.projects.filter(p=>p.goalId===g.id);
+    const ci=g.checkinDue,ciBad=ci&&ci<td&&pr<100,dl=g.due&&g.due<td&&pr<100;
+    return `<div class="gcard" data-goal="${g.id}"><div class="gh"><b>${esc(g.title)}</b>${pr>=100?'<span class="pill ok">Done</span>':''}${dl?'<span class="pill bad">Past due</span>':''}</div>
+      ${g.description?`<div class="meta" style="margin-top:4px">${esc(g.description)}</div>`:''}
+      <div class="bar"><i style="width:${pr}%"></i></div>
+      <div class="meta"><span>${pr}%</span>${g.start?`<span>Start ${g.start}</span>`:''}${g.due?`<span>Due ${g.due}</span>`:''}${ci?`<span class="${ciBad?'overdue':''}" style="${ciBad?'color:var(--p1)':''}">Check-in ${ci}</span>`:''}${linked.length?`<span>${linked.length} project${linked.length>1?'s':''}: ${linked.map(p=>esc(p.name)).join(', ')}</span>`:''}${(g.checkins||[]).length?`<span>${g.checkins.length} check-in${g.checkins.length>1?'s':''} logged</span>`:''}</div></div>`};
+  $('main').innerHTML=`<h1>My goals</h1><div class="sub">Quarterly, bi-yearly and yearly goals with check-ins. Link Development projects to a yearly goal from the project's edit dialog.</div>
+    <button class="btn pri" id="newGoal">+ New goal</button><div style="height:14px"></div>
+    ${byP.map(x=>`<h2>${x.per}<small>${x.gs.length}</small></h2>${x.gs.map(card).join('')||`<div class="empty" style="padding:18px 0;margin-bottom:14px">No ${x.per.toLowerCase()} goals yet.</div>`}`).join('')}`;
+  $('newGoal').onclick=()=>goalDialog();
+  document.querySelectorAll('[data-goal]').forEach(c=>c.onclick=()=>goalDialog(c.dataset.goal));
+}
+function goalDialog(id){
+  const g=id?goal(id):null;
+  const d=showDlg(`<h3 style="margin-top:0">${g?'Edit goal':'New goal'}</h3>
+    <label>Goal</label><input id="g_title" value="${esc(g?.title||'')}"><div style="height:8px"></div>
+    <label>Description</label><textarea id="g_desc">${esc(g?.description||'')}</textarea>
+    <div class="row"><div><label>Type</label><select id="g_per">${GPERIODS.map(x=>`<option ${(g?g.period:'Yearly')===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div><label>Start date</label><input type="date" id="g_start" value="${g?.start||today()}"></div>
+      <div><label>Due date</label><input type="date" id="g_due" value="${g?.due||''}"></div></div>
+    <div class="row"><div><label>Progress: <span id="g_pv">${g?.progress||0}</span>%</label><input type="range" id="g_prog" min="0" max="100" step="5" value="${g?.progress||0}" style="padding:0"></div>
+      <div><label>Next check-in due</label><input type="date" id="g_ci" value="${g?.checkinDue||''}"></div></div>
+    ${g?`<div style="margin-top:6px"><label>Log a check-in</label><input id="g_note" placeholder="How is it going? (saved with the current progress)">
+      ${(g.checkins||[]).slice().reverse().slice(0,5).map(c=>`<div class="meta" style="margin-top:4px"><span>${c.date}</span><span>${c.progress}%</span><span>${esc(c.note||'')}</span></div>`).join('')}</div>`:''}
+    <div class="actions">${g?'<button class="btn danger" id="g_del" style="margin-right:auto">Delete</button>':''}<button class="btn" id="g_c">Cancel</button><button class="btn pri" id="g_s">Save</button></div>`);
+  $('g_prog').oninput=e=>{$('g_pv').textContent=e.target.value};
+  $('g_c').onclick=()=>d.close();
+  if($('g_del'))$('g_del').onclick=()=>{if(confirm('Delete this goal? Linked projects are kept.')){S.projects.forEach(p=>{if(p.goalId===id)p.goalId=null});S.goals=S.goals.filter(x=>x.id!==id);save();d.close();render()}};
+  $('g_s').onclick=()=>{const title=$('g_title').value.trim();if(!title)return;
+    const o={title,description:$('g_desc').value,period:$('g_per').value,start:$('g_start').value,due:$('g_due').value,progress:+$('g_prog').value,checkinDue:$('g_ci').value};
+    if(g){const note=$('g_note')&&$('g_note').value.trim();if(note){g.checkins=g.checkins||[];g.checkins.push({date:today(),progress:o.progress,note})}Object.assign(g,o)}
+    else S.goals.push({id:uid(),checkins:[],...o});
+    save();d.close();view={type:'goals'};render()};
 }
 
 initResizer();
